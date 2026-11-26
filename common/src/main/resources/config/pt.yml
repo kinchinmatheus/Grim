@@ -125,7 +125,11 @@ AutoSoup:
 
 # Cliques no inventário fora do tick do cliente (Mouse Tweaks, cheats de refill) ou com o inventário fechado (clientes 1.8).
 AutoRefill:
-    # Depois de um flag, os cliques no inventário do jogador são cancelados por essa quantidade de segundos.
+    # Os cliques só são cancelados quando o jogador soma essa quantidade de flags em até flag-window-seconds do primeiro.
+    # Um cheat de refill gera flag em todo clique, um cliente vanilla só de vez em quando.
+    flags-to-cancel: 3
+    flag-window-seconds: 2
+    # Então os cliques no inventário do jogador são cancelados por essa quantidade de segundos.
     cancel-seconds: 5
 
 # Manter o mesmo ritmo de cliques por tempo demais enquanto bate (clientes 1.8): autoclickers de randomização fraca.

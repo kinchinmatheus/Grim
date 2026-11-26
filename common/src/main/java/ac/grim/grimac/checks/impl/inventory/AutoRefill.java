@@ -23,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
 // The client also tells the server every time it opens its inventory, so a click there while it is closed comes from a
 // refill that never opened it.
 // A click outside the tick is only known once the transaction arrives, after it went through, so the clicks that
-// follow a flag are cancelled instead.
+// follow the flags are cancelled instead. A refill flags on every click, so a lone flag doesn't cancel anything.
 @CheckData(name = "AutoRefill", stableKey = "grim.inventory.auto_refill", description = "Clicked in the inventory outside the client tick or while it was closed")
 public class AutoRefill extends Check implements PacketReceiveListener, PrePredictionPacketReceiveListener {
     // Shape index == kind constant value
@@ -34,7 +34,11 @@ public class AutoRefill extends Check implements PacketReceiveListener, PrePredi
     private static final int KIND_INVENTORY_CLOSED = 1;
     private static final int PLAYER_INVENTORY_WINDOW = 0;
 
+    private int flagsToCancel;
+    private long flagWindowMillis;
     private long cancelClicksMillis;
+    private long flagWindowStart;
+    private int flagsInWindow;
     private long cancelClicksUntil;
     private boolean inventoryOpen;
     private boolean sentFlying;
@@ -56,7 +60,21 @@ public class AutoRefill extends Check implements PacketReceiveListener, PrePredi
     @Override
     public void onReload(@NotNull ConfigManager config) {
         super.onReload(config);
+        this.flagsToCancel = config.getIntElse("AutoRefill.flags-to-cancel", 3);
+        this.flagWindowMillis = config.getIntElse("AutoRefill.flag-window-seconds", 2) * 1000L;
         this.cancelClicksMillis = config.getIntElse("AutoRefill.cancel-seconds", 5) * 1000L;
+    }
+
+    private void countFlagForCancel() {
+        final long now = System.currentTimeMillis();
+        if (now - flagWindowStart > flagWindowMillis) {
+            flagWindowStart = now;
+            flagsInWindow = 0;
+        }
+
+        if (++flagsInWindow >= flagsToCancel) {
+            cancelClicksUntil = now + cancelClicksMillis;
+        }
     }
 
     // The loading screen of a new dimension replaces the inventory screen without the client closing it.
@@ -80,7 +98,7 @@ public class AutoRefill extends Check implements PacketReceiveListener, PrePredi
         if (isTransaction(packetType) && player.packetStateData.lastTransactionPacketWasValid) {
             if (sentFlying && clickedAfterFlying
                     && flag(V.write(verbose(), KIND_OUTSIDE_TICK).sint(windowClickedAfterFlying).sint(slotClickedAfterFlying))) {
-                cancelClicksUntil = System.currentTimeMillis() + cancelClicksMillis;
+                countFlagForCancel();
             }
             sentFlying = false;
             clickedAfterFlying = false;
@@ -118,7 +136,7 @@ public class AutoRefill extends Check implements PacketReceiveListener, PrePredi
         // pressed right after the close key still clicks the slot under the cursor, after the close packet
         if (click.getWindowId() == PLAYER_INVENTORY_WINDOW && !inventoryOpen && !player.packetOrderProcessor.isClosingInventory()
                 && flag(V.write(verbose(), KIND_INVENTORY_CLOSED).sint(click.getSlot()))) {
-            cancelClicksUntil = System.currentTimeMillis() + cancelClicksMillis;
+            countFlagForCancel();
         }
 
         if (System.currentTimeMillis() >= cancelClicksUntil || !shouldModifyPackets()) {
