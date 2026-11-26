@@ -59,8 +59,9 @@ public class AutoRefill extends Check implements PacketReceiveListener, PrePredi
         this.cancelClicksMillis = config.getIntElse("AutoRefill.cancel-seconds", 5) * 1000L;
     }
 
-    // Dying or changing worlds replaces the inventory screen without the client closing it
-    public void onRespawn() {
+    // The loading screen of a new dimension replaces the inventory screen without the client closing it.
+    // A respawn in the same dimension, which plugins send to refresh the player's skin, leaves the inventory screen open.
+    public void onWorldChange() {
         inventoryOpen = false;
     }
 
@@ -87,8 +88,12 @@ public class AutoRefill extends Check implements PacketReceiveListener, PrePredi
         }
 
         if (packetType == PacketType.Play.Client.CLIENT_STATUS) {
-            if (new WrapperPlayClientClientStatus(event).getAction() == WrapperPlayClientClientStatus.Action.OPEN_INVENTORY_ACHIEVEMENT) {
+            final WrapperPlayClientClientStatus.Action action = new WrapperPlayClientClientStatus(event).getAction();
+            if (action == WrapperPlayClientClientStatus.Action.OPEN_INVENTORY_ACHIEVEMENT) {
                 inventoryOpen = true;
+            } else if (action == WrapperPlayClientClientStatus.Action.PERFORM_RESPAWN) {
+                // Only the death and credits screens ask to respawn, and they replaced the inventory screen
+                inventoryOpen = false;
             }
             return;
         }

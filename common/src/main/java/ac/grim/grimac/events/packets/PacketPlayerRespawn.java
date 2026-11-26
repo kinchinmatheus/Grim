@@ -170,7 +170,6 @@ public class PacketPlayerRespawn extends PacketListenerAbstract {
                 player.filterMojangStupidityOnMojangStupidity.zero();
 
                 player.checkManager.get(BadPacketsM.class).onRespawn();
-                player.checkManager.get(AutoRefill.class).onRespawn();
 
                 final boolean keepTrackedData = this.hasFlag(respawn, KEEP_TRACKED_DATA);
 
@@ -210,6 +209,7 @@ public class PacketPlayerRespawn extends PacketListenerAbstract {
                     player.compensatedGeysers.clear();
                     player.compensatedWorld.isRaining = false;
                     player.checkManager.get(BadPacketsH.class).onWorldChange();
+                    player.checkManager.get(AutoRefill.class).onWorldChange();
                 }
                 player.dimensionType = respawn.getDimensionType();
                 player.worldName = respawn.getWorldName().orElse(null);
