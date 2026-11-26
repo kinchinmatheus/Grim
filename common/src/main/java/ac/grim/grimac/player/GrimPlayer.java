@@ -1035,11 +1035,21 @@ public class GrimPlayer implements GrimUser {
     }
 
     public void resyncPosition(Vector3i pos) {
+        if (isOutOfReach(pos)) return;
         this.resyncHandler.resync(pos.getX(), pos.getY(), pos.getZ(), pos.getX(), pos.getY(), pos.getZ());
     }
 
     public void resyncPosition(Vector3i pos, int sequenceID) {
+        if (isOutOfReach(pos)) return;
         this.resyncHandler.resyncPosition(pos.x, pos.y, pos.z, sequenceID);
+    }
+
+    // A client can only click a block through a side that no full block covers, or from inside it.
+    // Otherwise the cancelled dig or place left nothing to correct there, and the real block would
+    // tell it what an anti-xray hides. The block itself is not read: an answer that depended on it
+    // would give the block away.
+    private boolean isOutOfReach(Vector3i pos) {
+        return compensatedWorld.isEnclosedByFullBlocks(pos.x, pos.y, pos.z) && !boundingBox.intersects(pos);
     }
 
     public void resyncPositions(SimpleCollisionBox box) {

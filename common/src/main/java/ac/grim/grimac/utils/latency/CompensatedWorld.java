@@ -687,6 +687,21 @@ public class CompensatedWorld implements PacketWorld {
         return Math.max(getWaterFluidLevelAt(x, y, z), getLavaFluidLevelAt(x, y, z));
     }
 
+    /**
+     * Whether the client sees a full block on each of the six sides of this block, which leaves it no
+     * side to click.
+     */
+    public boolean isEnclosedByFullBlocks(int x, int y, int z) {
+        return isFullBlock(x - 1, y, z) && isFullBlock(x + 1, y, z)
+                && isFullBlock(x, y - 1, z) && isFullBlock(x, y + 1, z)
+                && isFullBlock(x, y, z - 1) && isFullBlock(x, y, z + 1);
+    }
+
+    private boolean isFullBlock(int x, int y, int z) {
+        WrappedBlockState state = getBlock(x, y, z);
+        return CollisionData.getData(state.getType()).getMovementCollisionBox(player, player.getClientVersion(), state, x, y, z).isFullBlock();
+    }
+
     public boolean isWaterSourceBlock(int x, int y, int z) {
         WrappedBlockState bukkitBlock = getBlock(x, y, z);
         return Materials.isWaterSource(player.getClientVersion(), bukkitBlock);
